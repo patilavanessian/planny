@@ -1,0 +1,2 @@
+# planny
+Simple daily planner 
