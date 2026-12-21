@@ -79,6 +79,11 @@ header{background:transparent;border-bottom:0;padding:22px 0 18px;gap:10px}
 .todo-head h2{font-size:23px;line-height:1.2}
 .todo-head .hint{font-size:10px;letter-spacing:.1em;white-space:nowrap}
 
+
+/* Use a visible star for every item in the Notes bullet list. */
+#notes ul { list-style: none; padding-left: 1.55em; margin-left: 0; }
+#notes ul li { position: relative; }
+#notes ul li::before { content: "✦"; position: absolute; left: -1.45em; color: var(--accent); font-size: 0.9em; }
 </style>
 </head>
 <body>
