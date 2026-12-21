@@ -54,8 +54,10 @@ h2{font-size:23px;font-weight:400;margin:0}.hint{font:10px Arial,sans-serif;lett
 
 /* PLANNY refinements */
 header{background:transparent;border-bottom:0;padding:22px 0 18px;gap:10px}
-.brand{background:rgba(251,249,244,.98);border:1px solid var(--line);border-radius:24px;padding:9px 14px;letter-spacing:.16em}
-.header-actions{gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.brand{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 220px;width:220px;height:204px;box-sizing:border-box;background:transparent;border:0;border-radius:0;clip-path:none;overflow:visible;font:800 18px/1 Arial,sans-serif;letter-spacing:.015em;white-space:nowrap;color:var(--ink);z-index:0;text-shadow:0 0 1px var(--ink)}
+.brand::before{content:"";position:absolute;inset:0;background:#cfc6b9;clip-path:polygon(50% 0%,61% 34%,98% 35%,68% 57%,79% 94%,50% 73%,21% 94%,32% 57%,2% 35%,39% 34%);z-index:-2;filter:drop-shadow(0 2px 2px #38291b22)}
+.brand::after{content:"";position:absolute;inset:3px;background:rgba(251,249,244,.98);clip-path:polygon(50% 0%,61% 34%,98% 35%,68% 57%,79% 94%,50% 73%,21% 94%,32% 57%,2% 35%,39% 34%);z-index:-1}
+.header-actions{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex-wrap:nowrap;justify-content:center}
 .header-actions .text-btn,.header-actions .theme-toggle{background:rgba(251,249,244,.98);border:1px solid var(--line);border-radius:24px;padding:9px 12px;color:var(--ink)}
 .date-nav{background:transparent;border:0;border-radius:0;padding:10px 0}
 .date-title{display:flex;flex-direction:column;align-items:center;gap:5px}
@@ -84,11 +86,26 @@ header{background:transparent;border-bottom:0;padding:22px 0 18px;gap:10px}
 #notes ul { list-style: none; padding-left: 1.55em; margin-left: 0; }
 #notes ul li { position: relative; }
 #notes ul li::before { content: "✦"; position: absolute; left: -1.45em; color: var(--accent); font-size: 0.9em; }
+
+/* Calendar overview */
+.calendar-modal{max-width:460px}
+.calendar-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0}
+.calendar-month{font:16px Georgia,serif;color:var(--ink)}
+.calendar-nav{border:1px solid var(--line);background:var(--sheet);border-radius:50%;width:32px;height:32px;color:var(--ink)}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calendar-dow{text-align:center;color:var(--muted);font:10px Arial,sans-serif;padding:5px 0}
+.calendar-day{aspect-ratio:1;border:1px solid transparent;border-radius:50%;background:transparent;color:var(--ink);font:13px Arial,sans-serif}
+.calendar-day.has-entry{background:var(--sheet);border-color:var(--line);font-weight:700}
+.calendar-day.today{box-shadow:inset 0 0 0 1px var(--accent)}
+.calendar-day.selected{background:var(--accent);color:white}
+.calendar-day.empty{visibility:hidden}
+.calendar-legend{font:10px Arial,sans-serif;color:var(--muted);margin:12px 0}
+
 </style>
 </head>
 <body>
 <div class="app" id="app">
-<header><span class="brand">PLANNY</span><div class="header-actions"><button class="theme-toggle" id="themeToggle" aria-label="Choose planner theme">THEMES ✿</button><button class="text-btn" id="archiveToggle">ARCHIVE</button><button class="text-btn" id="backupBtn">BACKUP</button></div></header>
+<header><span class="brand">PLANNY</span><div class="header-actions"><button class="theme-toggle" id="themeToggle" aria-label="Choose planner theme">THEMES ✿</button><button class="text-btn" id="calendarToggle">CALENDAR</button><button class="text-btn" id="backupBtn">BACKUP</button><button class="text-btn" id="archiveToggle">ARCHIVE</button></div></header>
 <main id="main">
 <div class="date-nav">
 <button class="arrow" id="prev" aria-label="Previous day">‹</button>
@@ -109,6 +126,7 @@ header{background:transparent;border-bottom:0;padding:22px 0 18px;gap:10px}
 
 </main>
 </div>
+<div class="modal-backdrop" id="calendarModal"><div class="modal calendar-modal"><h3>Choose a date</h3><div class="calendar-top"><button class="calendar-nav" id="calPrev" aria-label="Previous month">‹</button><span class="calendar-month" id="calendarMonth"></span><button class="calendar-nav" id="calNext" aria-label="Next month">›</button></div><div class="calendar-grid" id="calendarGrid"></div><p class="calendar-legend">Dates with saved notes or tasks are shown in cream.</p><button class="text-btn" id="closeCalendar">Close</button></div></div>
 <div class="modal-backdrop" id="themeModal"><div class="modal theme-modal"><h3>Choose your pattern</h3><p>Your notes and tasks stay exactly as they are when you switch themes.</p><div class="theme-grid" id="themeGrid"></div><button class="text-btn" id="closeThemes">Close</button></div></div>
 <div class="modal-backdrop" id="modal"><div class="modal"><h3>Keep a copy of your days</h3><p>Export downloads a backup file containing your notes and tasks. Import restores a backup on this device.</p><button class="tool" id="exportBtn">Export backup</button><button class="tool" id="importBtn">Import backup</button><button class="text-btn" id="closeModal">Close</button><input class="file-input" type="file" id="fileInput" accept="application/json,.json"></div></div>
 <script>
@@ -157,6 +175,36 @@ $('fileInput').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{c
 let touchX=null; $('main').addEventListener('touchstart',e=>{if(e.target.closest('input,button,.editor'))return;touchX=e.changedTouches[0].screenX},{passive:true});
 $('main').addEventListener('touchend',e=>{if(touchX===null)return;const dx=e.changedTouches[0].screenX-touchX;if(Math.abs(dx)>65)changeDay(dx<0?1:-1);touchX=null},{passive:true});
 load();render();
+
+// Calendar overview: choose any date, including days with no entry yet.
+let calendarMonth = new Date(current.getFullYear(), current.getMonth(), 1, 12);
+function renderCalendar(){
+ const grid=$('calendarGrid'); grid.innerHTML='';
+ $('calendarMonth').textContent=calendarMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ ['S','M','T','W','T','F','S'].forEach(d=>{const el=document.createElement('div');el.className='calendar-dow';el.textContent=d;grid.append(el)});
+ const offset=calendarMonth.getDay();
+ for(let i=0;i<offset;i++){const blank=document.createElement('div');blank.className='calendar-day empty';grid.append(blank)}
+ const days=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,0).getDate();
+ const todayKey=keyFor(new Date());
+ for(let day=1;day<=days;day++){
+  const d=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),day,12);
+  const k=keyFor(d), b=document.createElement('button');
+  b.className='calendar-day';
+  if(entries[k] && ((entries[k].notes||'').replace(/<[^>]*>/g,'').trim() || (entries[k].tasks||[]).length)) b.classList.add('has-entry');
+  if(k===todayKey)b.classList.add('today');
+  if(k===keyFor(current))b.classList.add('selected');
+  b.textContent=day;
+  b.setAttribute('aria-label',d.toLocaleDateString());
+  b.onclick=()=>{current=d;render();$('calendarModal').classList.remove('show');window.scrollTo({top:0,behavior:'smooth'})};
+  grid.append(b);
+ }
+}
+$('calendarToggle').onclick=()=>{calendarMonth=new Date(current.getFullYear(),current.getMonth(),1,12);renderCalendar();$('calendarModal').classList.add('show')};
+$('calPrev').onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);renderCalendar()};
+$('calNext').onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);renderCalendar()};
+$('closeCalendar').onclick=()=>$('calendarModal').classList.remove('show');
+$('calendarModal').addEventListener('click',e=>{if(e.target===$('calendarModal'))$('calendarModal').classList.remove('show')});
+
 
 const THEMES = [
  {id:'classic',name:'Warm paper',pattern:'none',paper:'#f3efe7',frame:'#fbf9f4',accent:'#766b5b'},
