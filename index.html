@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3efe7">
+<title>THE DAILY</title>
+<style>
+:root{--paper:#f3efe7;--sheet:#fbf9f4;--ink:#29251f;--muted:#877f73;--line:#d9d1c5;--accent:#766b5b}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,"Times New Roman",serif}
+button,input,textarea{font:inherit} button{cursor:pointer}
+.app{max-width:760px;margin:0 auto;min-height:100svh;padding:env(safe-area-inset-top) 22px env(safe-area-inset-bottom)}
+header{display:flex;justify-content:space-between;align-items:center;padding:25px 0 18px;border-bottom:1px solid var(--line);font:11px Arial,sans-serif;letter-spacing:.18em;color:var(--muted)}
+.brand{font-weight:700;color:var(--ink)} .header-actions{display:flex;gap:16px}
+.text-btn{border:0;background:none;color:var(--muted);font:11px Arial,sans-serif;letter-spacing:.08em;padding:6px 0}
+main{padding:24px 0 50px}.date-nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.arrow{border:1px solid var(--line);background:transparent;border-radius:50%;width:38px;height:38px;color:var(--ink);font-size:18px}
+.date-title{flex:1;text-align:center}.weekday{font-size:clamp(34px,8vw,52px);font-weight:400;line-height:1.1;margin:0}.full-date{font:11px Arial,sans-serif;letter-spacing:.15em;color:var(--muted);margin-top:10px;text-transform:uppercase}
+.section{margin-top:36px}.section-head{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px}
+h2{font-size:23px;font-weight:400;margin:0}.hint{font:10px Arial,sans-serif;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.toolbar{display:flex;gap:7px;margin-bottom:10px}.tool{border:1px solid var(--line);background:var(--sheet);color:var(--accent);padding:8px 12px;border-radius:3px;font:11px Arial,sans-serif}
+.editor{background:var(--sheet);border:1px solid var(--line);min-height:180px;padding:17px 18px;font:17px/1.7 Georgia,serif;outline:none;white-space:pre-wrap}
+.editor:empty:before{content:attr(data-placeholder);color:#aaa195}
+.editor ul{padding-left:22px}.editor li{padding-left:3px}
+.task-list{display:flex;flex-direction:column;gap:9px}
+.task{display:flex;align-items:center;gap:11px;background:var(--sheet);border:1px solid var(--line);padding:12px 12px}
+.task input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;flex:none}
+.task-main{min-width:0;flex:1}.task-name{width:100%;border:0;background:transparent;color:var(--ink);outline:none;font:16px Georgia,serif;padding:2px 0}
+.task.done .task-name{text-decoration:line-through;color:#9b9489}
+.task-time{width:112px;border:0;border-left:1px solid var(--line);padding:4px 0 4px 9px;background:transparent;color:var(--muted);font:11px Arial,sans-serif}
+.remove{border:0;background:none;color:#a49b8e;font-size:18px;padding:0 2px}
+.add-task{margin-top:10px;border:1px dashed #c8bfb2;background:transparent;color:var(--accent);width:100%;padding:12px;text-align:left;font:12px Arial,sans-serif;letter-spacing:.04em}
+.footer-note{text-align:center;color:#a39a8e;font:10px Arial,sans-serif;letter-spacing:.12em;margin-top:40px}
+.archive{display:none;margin-top:26px}.archive.open{display:block}.archive-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.archive-day{border:1px solid var(--line);background:var(--sheet);padding:12px;text-align:left;color:var(--ink)}
+.archive-day strong{display:block;font:15px Georgia,serif}.archive-day small{display:block;margin-top:5px;color:var(--muted);font:10px Arial,sans-serif}
+.modal-backdrop{display:none;position:fixed;inset:0;background:#201d1980;align-items:center;justify-content:center;padding:20px}.modal-backdrop.show{display:flex}
+.modal{background:var(--sheet);padding:22px;max-width:420px;width:100%;border:1px solid var(--line)}.modal h3{font-weight:400;margin:0 0 12px;font-size:23px}.modal p{font:13px/1.5 Arial,sans-serif;color:var(--muted)}
+.modal button{margin:6px 8px 0 0}.file-input{display:none}
+@media(min-width:650px){.app{padding-left:42px;padding-right:42px}.archive-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<header><span class="brand">THE DAILY</span><div class="header-actions"><button class="text-btn" id="archiveToggle">ARCHIVE</button><button class="text-btn" id="backupBtn">BACKUP</button></div></header>
+<main id="main">
+<div class="date-nav">
+<button class="arrow" id="prev" aria-label="Previous day">‹</button>
+<div class="date-title"><h1 class="weekday" id="weekday"></h1><div class="full-date" id="fullDate"></div></div>
+<button class="arrow" id="next" aria-label="Next day">›</button>
+</div>
+<section class="section">
+<div class="section-head"><h2>Notes</h2><span class="hint">A page for your thoughts</span></div>
+<div class="toolbar"><button class="tool" id="bulletBtn">• &nbsp; Bullet point</button><button class="tool" id="clearFormatBtn">Plain text</button></div>
+<div id="notes" class="editor" contenteditable="true" role="textbox" aria-label="Daily notes" data-placeholder="Write whatever is on your mind…"></div>
+</section>
+<section class="section">
+<div class="section-head"><h2>To-do</h2><span class="hint">Times are optional</span></div>
+<div id="tasks" class="task-list"></div>
+<button class="add-task" id="addTask">＋ &nbsp; Add a task</button>
+</section>
+<div class="archive" id="archive"><div class="section-head"><h2>Your days</h2><span class="hint">Choose a page</span></div><div class="archive-list" id="archiveList"></div></div>
+<div class="footer-note">TAKE EACH DAY AS IT COMES</div>
+</main>
+</div>
+<div class="modal-backdrop" id="modal"><div class="modal"><h3>Keep a copy of your days</h3><p>Export downloads a backup file containing your notes and tasks. Import restores a backup on this device.</p><button class="tool" id="exportBtn">Export backup</button><button class="tool" id="importBtn">Import backup</button><button class="text-btn" id="closeModal">Close</button><input class="file-input" type="file" id="fileInput" accept="application/json,.json"></div></div>
+<script>
+const KEY='the-daily-entries-v1';
+let entries={}; let current=new Date(); current.setHours(12,0,0,0);
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const keyFor=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseKey=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
+const pretty=d=>d.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
+function load(){try{entries=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{entries={}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(entries))}
+function entry(){const k=keyFor(current);if(!entries[k])entries[k]={notes:'',tasks:[]};return entries[k]}
+function render(){
+ const k=keyFor(current), e=entry();
+ $('weekday').textContent=current.toLocaleDateString(undefined,{weekday:'long'});
+ $('fullDate').textContent=pretty(current).toUpperCase();
+ if(document.activeElement!==$('notes'))$('notes').innerHTML=e.notes||'';
+ $('tasks').innerHTML='';
+ e.tasks.forEach((t,i)=>{
+  const row=document.createElement('div');row.className='task'+(t.done?' done':'');
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!t.done;cb.setAttribute('aria-label','Mark task complete');cb.onchange=()=>{t.done=cb.checked;save();render()};
+  const main=document.createElement('div');main.className='task-main';
+  const name=document.createElement('input');name.className='task-name';name.value=t.text||'';name.placeholder='Write a task…';name.setAttribute('aria-label','Task');name.oninput=()=>{t.text=name.value;save()};
+  const time=document.createElement('input');time.className='task-time';time.type='time';time.value=t.time||'';time.setAttribute('aria-label','Optional task time');time.title='Optional time';time.onchange=()=>{t.time=time.value;save()};
+  const del=document.createElement('button');del.className='remove';del.textContent='×';del.setAttribute('aria-label','Delete task');del.onclick=()=>{e.tasks.splice(i,1);save();render()};
+  main.append(name);row.append(cb,main,time,del);$('tasks').append(row);
+ });
+}
+function changeDay(n){current.setDate(current.getDate()+n);render();$('archive').classList.remove('open')}
+$('prev').onclick=()=>changeDay(-1);$('next').onclick=()=>changeDay(1);
+$('notes').addEventListener('input',()=>{entry().notes=$('notes').innerHTML;save()});
+$('bulletBtn').onclick=()=>{$('notes').focus();document.execCommand('insertUnorderedList');entry().notes=$('notes').innerHTML;save()};
+$('clearFormatBtn').onclick=()=>{$('notes').focus();document.execCommand('removeFormat');entry().notes=$('notes').innerHTML;save()};
+$('addTask').onclick=()=>{entry().tasks.push({text:'',time:'',done:false});save();render();const inputs=$('tasks').querySelectorAll('.task-name');inputs[inputs.length-1]?.focus()};
+$('archiveToggle').onclick=()=>{const a=$('archive');a.classList.toggle('open');if(a.classList.contains('open'))renderArchive()};
+function renderArchive(){
+ const list=$('archiveList');list.innerHTML='';
+ Object.keys(entries).sort().reverse().forEach(k=>{const d=parseKey(k),e=entries[k];const b=document.createElement('button');b.className='archive-day';const strong=document.createElement('strong');strong.textContent=d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});const small=document.createElement('small');const count=(e.tasks||[]).length;small.textContent=`${count} task${count===1?'':'s'} · ${e.notes?.replace(/<[^>]*>/g,' ').trim()?'Notes saved':'No notes'}`;b.append(strong,small);b.onclick=()=>{current=d;render();$('archive').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'})};list.append(b)});
+ if(!list.children.length){const p=document.createElement('p');p.textContent='Your saved days will appear here.';p.style.color='var(--muted)';list.append(p)}
+}
+$('backupBtn').onclick=()=>$('modal').classList.add('show');$('closeModal').onclick=()=>$('modal').classList.remove('show');
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({app:'THE DAILY',version:1,entries},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='the-daily-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!data.entries||typeof data.entries!=='object')throw Error();if(confirm('Replace the entries on this device with this backup?')){entries=data.entries;save();render();$('modal').classList.remove('show')}}catch{alert('That backup file could not be read.')}ev.target.value=''};
+let touchX=null; $('main').addEventListener('touchstart',e=>{if(e.target.closest('input,button,.editor'))return;touchX=e.changedTouches[0].screenX},{passive:true});
+$('main').addEventListener('touchend',e=>{if(touchX===null)return;const dx=e.changedTouches[0].screenX-touchX;if(Math.abs(dx)>65)changeDay(dx<0?1:-1);touchX=null},{passive:true});
+load();render();
+</script>
+</body>
+</html>
